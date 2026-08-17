@@ -4,7 +4,7 @@ Tags: alt-text, ai-alt-text, accessibility, wcag, seo
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,10 +97,18 @@ See the **External Services** section above for a full explanation of what is se
 
 == Changelog ==
 
+= 1.0.1 =
+* Fixed: Image generation now works on hosts with strict security firewalls (e.g. SiteGround) via a new hybrid image delivery architecture.
+* Fixed: Resolved a race condition where cancelling the bulk queue while an image was processing could cause the queue to resume unexpectedly.
+* Improved: More robust local media file detection for sites using media folder plugins or that have been migrated between hosts.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Fixes bulk queue cancellation and improves compatibility with strict host firewalls (e.g. SiteGround).
 
 = 1.0.0 =
 Initial release.

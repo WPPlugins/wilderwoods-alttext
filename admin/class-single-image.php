@@ -53,7 +53,7 @@ if (! class_exists('WP_AI_Alt_Gen_Single_Image')) {
 
             $response = '';
             if (class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
-                $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_url, $site_context);
+                $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_id, $image_url, $site_context);
             }
 
             if (is_wp_error($response)) {

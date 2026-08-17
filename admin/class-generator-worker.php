@@ -133,7 +133,7 @@ if (! class_exists('WP_AI_Alt_Gen_Bulk_Worker')) {
 
       $response = null;
       if (class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
-        $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_url, $site_context);
+        $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_id, $image_url, $site_context);
       } else {
         $status['log'][] = $timestamp . '❌ ' . __('Gemini Adapter class missing.', 'wilderwoods-alttext');
         $status['permanent_fails'][] = $image_id;
@@ -224,7 +224,7 @@ if (! class_exists('WP_AI_Alt_Gen_Bulk_Worker')) {
       $site_context = class_exists('WP_AI_Alt_Gen_Context_Builder') ? WP_AI_Alt_Gen_Context_Builder::get_site_context() : '';
 
       if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) return;
-      $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_url, $site_context);
+      $response = WP_AI_Alt_Gen_Gemini_Adapter::generate_alt_text($image_id, $image_url, $site_context);
 
       if (! is_wp_error($response) && ! empty($response)) {
         $this->apply_generated_metadata($image_id, $response, $gen_alt, $gen_title, $gen_cap, $gen_desc);

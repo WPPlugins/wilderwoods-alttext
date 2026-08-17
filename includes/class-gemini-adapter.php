@@ -15,48 +15,21 @@ if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
   class WP_AI_Alt_Gen_Gemini_Adapter
   {
 
-    /**
-     * Dispatches image data and requested metadata targets to your central server gateway.
-     *
-     * @param string $image_url    URL of the image attachment to process.
-     * @param string $site_context Relevant context or site details.
-     * @return array|WP_Error      Structured array of generated metadata fields or WP_Error on failure.
-     */
-    public static function generate_alt_text($image_url, $site_context)
+    public static function generate_alt_text($image_id, $image_url, $site_context)
     {
-      // Deliberate action (a Generate click, single or bulk) — this is the
-      // trigger point for first contact with WilderWoods AltText Cloud now, rather than
-      // silent activation. No-op after the first successful call.
       WP_AI_Alt_Gen_Sync_Key::ensure_account_registered();
 
       $settings  = get_option('wp_ai_alt_gen_settings', array());
       $sync_key  = WP_AI_Alt_Gen_Sync_Key::get_key();
 
-      // Determine active metadata generation targets based on user settings
       $targets = array();
-      if (! empty($settings['gen_alt_text'] ?? 1)) {
-        $targets[] = 'alt_text';
-      }
-      if (! empty($settings['gen_title'] ?? 0)) {
-        $targets[] = 'title';
-      }
-      if (! empty($settings['gen_caption'] ?? 0)) {
-        $targets[] = 'caption';
-      }
-      if (! empty($settings['gen_description'] ?? 0)) {
-        $targets[] = 'description';
-      }
+      if (! empty($settings['gen_alt_text'] ?? 1)) $targets[] = 'alt_text';
+      if (! empty($settings['gen_title'] ?? 0)) $targets[] = 'title';
+      if (! empty($settings['gen_caption'] ?? 0)) $targets[] = 'caption';
+      if (! empty($settings['gen_description'] ?? 0)) $targets[] = 'description';
+      if (empty($targets)) $targets[] = 'alt_text';
 
-      // Fall back to alt_text if no fields are checked
-      if (empty($targets)) {
-        $targets[] = 'alt_text';
-      }
-
-      // Target Central Hub Gateway URL
-      $central_hub_url = 'https://alt-text-api.vercel.app/api/alt-text';
-
-      // Package payload — sync_key is the single account identifier sent,
-      // matching the Vercel /api/alt-text.js contract.
+      // Attempt 1: URL only — minimal bandwidth for everyone.
       $body = array(
         'sync_key'     => $sync_key,
         'image_url'    => $image_url,
@@ -65,24 +38,41 @@ if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
         'domain'       => wp_parse_url(get_site_url(), PHP_URL_HOST),
       );
 
-      // Dispatch request to central gateway
-      $response = wp_remote_post($central_hub_url, array(
-        'timeout'   => 45,
-        'sslverify' => true,
-        'headers'   => array('Content-Type' => 'application/json'),
-        'body'      => wp_json_encode($body),
-      ));
-
+      $response = self::dispatch_to_hub($body);
       if (is_wp_error($response)) {
         return $response;
       }
 
       $response_code = wp_remote_retrieve_response_code($response);
       $response_body = wp_remote_retrieve_body($response);
+      $data          = json_decode($response_body, true);
+
+      // Attempt 2: ONLY if the hub told us its own fetch was blocked.
+      if (422 === $response_code && is_array($data) && ! empty($data['needs_base64'])) {
+        $local_file_path = self::resolve_local_file_path($image_id);
+
+        if ($local_file_path) {
+          $file_size = @filesize($local_file_path);
+          // 3MB guard: base64 inflates ~33%, Vercel's body limit is 4.5MB.
+          if (false !== $file_size && $file_size > 0 && $file_size <= 3 * 1024 * 1024) {
+            $image_data = @file_get_contents($local_file_path);
+            if (false !== $image_data && '' !== $image_data) {
+              $body['image_base64'] = base64_encode($image_data);
+              $body['mime_type']    = get_post_mime_type($image_id);
+
+              $response      = self::dispatch_to_hub($body);
+              if (is_wp_error($response)) {
+                return $response;
+              }
+              $response_code = wp_remote_retrieve_response_code($response);
+              $response_body = wp_remote_retrieve_body($response);
+              $data          = json_decode($response_body, true);
+            }
+          }
+        }
+      }
 
       if (200 !== $response_code) {
-        $data = json_decode($response_body, true);
-
         if (is_array($data) && isset($data['remaining_credits'])) {
           update_option('altcraft_credit_balance', (int) $data['remaining_credits']);
           delete_transient('altcraft_credit_balance_cache');
@@ -100,37 +90,18 @@ if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
         return new WP_Error('hub_failure', 'Hub HTTP ' . $response_code . ' - ' . $error_msg);
       }
 
-      $data = json_decode($response_body, true);
-
       if (isset($data['success']) && true === $data['success']) {
-        // Return structured data array with all returned metadata fields
         $result = array();
 
-        if (isset($data['alt_text'])) {
-          $result['alt_text'] = $data['alt_text'];
-        }
-        if (isset($data['title'])) {
-          $result['title'] = $data['title'];
-        }
-        if (isset($data['caption'])) {
-          $result['caption'] = $data['caption'];
-        }
-        if (isset($data['description'])) {
-          $result['description'] = $data['description'];
-        }
-
-        // Fallback if returned object was wrapped in a nested 'data' array
-        if (empty($result) && isset($data['data']) && is_array($data['data'])) {
+        if (isset($data['data']) && is_array($data['data'])) {
           $result = $data['data'];
+        } else {
+          if (isset($data['alt_text'])) $result['alt_text'] = $data['alt_text'];
+          if (isset($data['title'])) $result['title'] = $data['title'];
+          if (isset($data['caption'])) $result['caption'] = $data['caption'];
+          if (isset($data['description'])) $result['description'] = $data['description'];
         }
 
-        // Immediately refresh the locally cached credit balance so every UI
-        // location showing it (settings page, bulk page, tablenav, grid view)
-        // reflects reality right after this generation, instead of waiting
-        // for the next periodic settings-page ping. Also surfaced in the
-        // returned array (under a leading-underscore key so it's clearly not
-        // a real metadata field) so callers can pass it back to the browser
-        // for on-the-fly UI updates without a page reload.
         if (isset($data['remaining_credits'])) {
           update_option('altcraft_credit_balance', (int) $data['remaining_credits']);
           delete_transient('altcraft_credit_balance_cache');
@@ -143,6 +114,62 @@ if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
       }
 
       return new WP_Error('parsing_failure', __('Central hub returned an unexpected text response schema.', 'wilderwoods-alttext'));
+    }
+
+    /**
+     * Sends the payload to the central hub gateway.
+     */
+    private static function dispatch_to_hub($body)
+    {
+      return wp_remote_post('https://alt-text-api.vercel.app/api/alt-text', array(
+        'timeout'   => 45,
+        'sslverify' => true,
+        'headers'   => array('Content-Type' => 'application/json'),
+        'body'      => wp_json_encode($body),
+      ));
+    }
+
+    private static function resolve_local_file_path($image_id)
+    {
+      $attachment_file = get_attached_file($image_id);
+      $meta = wp_get_attachment_metadata($image_id);
+      $upload_dir = wp_get_upload_dir();
+
+      if (!empty($meta['sizes']) && is_array($meta['sizes'])) {
+        $base_dir = dirname($attachment_file);
+        $relative_dir = !empty($meta['file']) ? dirname($meta['file']) : '';
+
+        foreach (array('large', 'medium_large', 'medium') as $preferred_size) {
+          if (!empty($meta['sizes'][$preferred_size]['file'])) {
+            $filename = $meta['sizes'][$preferred_size]['file'];
+
+            $candidate1 = $base_dir . '/' . $filename;
+            if (file_exists($candidate1)) {
+              return $candidate1;
+            }
+
+            if ($relative_dir && $relative_dir !== '.') {
+              $candidate2 = $upload_dir['basedir'] . '/' . $relative_dir . '/' . $filename;
+              if (file_exists($candidate2)) {
+                return $candidate2;
+              }
+            }
+          }
+        }
+      }
+
+      if ($attachment_file && file_exists($attachment_file)) {
+        return $attachment_file;
+      }
+
+      if (!empty($meta['file'])) {
+        $orig_candidate = $upload_dir['basedir'] . '/' . $meta['file'];
+        if (file_exists($orig_candidate)) {
+          return $orig_candidate;
+        }
+      }
+
+      return false;
     }
   }
 }

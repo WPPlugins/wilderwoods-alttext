@@ -40,10 +40,15 @@ jQuery(document).ready(function ($) {
 
     // Reflect into any credit-display elements present on THIS page.
     const $bulkValue = $("#wp-ai-alt-credits-value");
-    if ($bulkValue.length) $bulkValue.text(knownCreditsRemaining.toLocaleString());
+    if ($bulkValue.length)
+      $bulkValue.text(knownCreditsRemaining.toLocaleString());
 
-    $(".wp-ai-alt-list-credits-value").text(knownCreditsRemaining.toLocaleString());
-    $(".wp-ai-grid-credits-number").text(knownCreditsRemaining.toLocaleString());
+    $(".wp-ai-alt-list-credits-value").text(
+      knownCreditsRemaining.toLocaleString(),
+    );
+    $(".wp-ai-grid-credits-number").text(
+      knownCreditsRemaining.toLocaleString(),
+    );
   }
 
   // Sync renderedLogCount with existing server-rendered DOM elements on page load
