@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Handles the Plugin Settings Page, Account Sync Key management, and Neon Cloud sync.
  *
@@ -44,7 +45,7 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
       add_action('admin_init', array($this, 'register_plugin_settings'));
       add_action('admin_init', array($this, 'maybe_handle_sync_key_update'));
       add_action('wp_ajax_altcraft_claim_purchase', array($this, 'ajax_claim_purchase'));
-      
+
       // Enqueue the external checkout script securely
       add_action('admin_enqueue_scripts', array($this, 'enqueue_checkout_assets'));
     }
@@ -321,8 +322,8 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
             <?php if (! empty($sync_result['success']) && ($sync_result['status'] ?? '') === 'active') : ?>
               <span style="color: #46b450; font-weight: 600; font-size: 14px;">
                 ✓ <?php
-                /* translators: %d: number of remaining credits */
-                printf(esc_html__('Connected. Remaining Credits: %d', 'wilderwoods-alttext'), intval($sync_result['remaining_credits'] ?? 0)); ?>
+                  /* translators: %d: number of remaining credits */
+                  printf(esc_html__('Connected. Remaining Credits: %d', 'wilderwoods-alttext'), intval($sync_result['remaining_credits'] ?? 0)); ?>
               </span>
             <?php else : ?>
               <span style="color: #d63638; font-weight: 600;">
@@ -331,34 +332,51 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
             <?php endif; ?>
           </p>
 
-          <form method="post" action="">
+          <form method="post" action="" autocomplete="off">
             <?php wp_nonce_field('altcraft_sync_key_action', 'altcraft_sync_key_nonce'); ?>
-            
-            <p class="description" style="margin-bottom: 12px; background: #f0f6fc; padding: 12px; border-left: 3px solid #2271b1; border-radius: 4px;">
-              ℹ️ Clicking below registers this site with WilderWoods AltText Cloud to manage your credit balance and generate metadata.
+
+            <p class="description" style="margin-bottom: 12px; background: #f0f6fc; padding: 12px; border-left: 3px solid #2271b1; border-radius: 4px; display: flex; align-items: flex-start;">
+              <span class="dashicons dashicons-info" style="color: #2271b1; margin-right: 8px; margin-top: 2px; flex-shrink: 0;"></span>
+              <span><?php esc_html_e('Clicking \'Save and Connect\' below registers this site with WilderWoods AltText Cloud to manage your credit balance and generate metadata.', 'wilderwoods-alttext'); ?></span>
             </p>
 
-            <input
-              type="text"
-              id="altcraft_sync_key"
-              name="altcraft_sync_key"
-              value="<?php echo esc_attr($sync_key); ?>"
-              class="regular-text"
-              style="font-family: monospace; width: 55%;" />
-            
-            <?php submit_button(__('Save Key & Connect to Cloud', 'wilderwoods-alttext'), 'primary', 'altcraft_sync_key_submit', false); ?>
-            
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <input
+                type="password"
+                id="altcraft_sync_key"
+                name="altcraft_sync_key"
+                value="<?php echo esc_attr($sync_key); ?>"
+                class="regular-text"
+                autocomplete="new-password"
+                aria-label="<?php esc_attr_e('Account Sync Key', 'wilderwoods-alttext'); ?>"
+                style="font-family: monospace; width: 55%; min-width: 260px;" />
+
+              <button type="button" class="button" id="altcraft-toggle-key" style="min-width: 90px; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+                <span class="dashicons dashicons-visibility" style="line-height: 1;"></span>
+                <span class="altcraft-toggle-text"><?php esc_html_e('Show', 'wilderwoods-alttext'); ?></span>
+              </button>
+
+              <button type="button" class="button" id="altcraft-copy-key" style="min-width: 90px; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+                <span class="dashicons dashicons-clipboard" style="line-height: 1;"></span>
+                <span class="altcraft-copy-text"><?php esc_html_e('Copy', 'wilderwoods-alttext'); ?></span>
+              </button>
+            </div>
+
+            <?php submit_button(__('Save Key & Connect to Cloud', 'wilderwoods-alttext'), 'primary', 'altcraft_sync_key_submit', false, 'style="margin-top: 10px;"'); ?>
+
             <p class="description" style="margin-top: 8px;">
               <?php esc_html_e('Only change this if you are intentionally linking this site to a credit pool from another site.', 'wilderwoods-alttext'); ?>
+              <span style="color: #b26200; font-weight: 600;">
+                <?php esc_html_e('Always save your original sync key somewhere safe before replacing it.', 'wilderwoods-alttext'); ?>
+              </span>
             </p>
           </form>
-
-          <?php 
+          <?php
           // Check if the site is actively connected to the cloud
-          $is_connected = ! empty($sync_result['success']) && ($sync_result['status'] ?? '') === 'active'; 
+          $is_connected = ! empty($sync_result['success']) && ($sync_result['status'] ?? '') === 'active';
           ?>
 
-          <p style="margin-top: 16px; margin-bottom: 4px;"><strong><?php esc_html_e('Buy Credits', 'wilderwoods-alttext'); ?></strong></p>
+          <p style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #ccc; margin-bottom: 4px;"><strong><?php esc_html_e('Buy Credits', 'wilderwoods-alttext'); ?></strong></p>
           <p class="description" style="margin-bottom: 10px;">
             <?php esc_html_e('Opens Freemius Checkout. Use your own email at checkout - credits are added to this Sync Key automatically once payment completes.', 'wilderwoods-alttext'); ?>
           </p>
@@ -379,10 +397,11 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
               </button>
             <?php endforeach; ?>
           </p>
-          
+
           <!-- User-friendly delay notification -->
-          <p class="description" style="margin-top: 12px; background: #f0f6fc; padding: 10px 14px; border-radius: 4px; border-left: 3px solid #2271b1; color: #1e4164;">
-            ℹ️ <?php esc_html_e('Please note: After a successful purchase, it can take 1–2 minutes for your new credits to securely sync and appear in your balance. If you don\'t see them immediately, simply refresh this page.', 'wilderwoods-alttext'); ?>
+          <p class="description" style="margin-bottom: 12px; background: #f0f6fc; padding: 12px; border-left: 3px solid #2271b1; border-radius: 4px; display: flex; align-items: flex-start;">
+            <span class="dashicons dashicons-info" style="color: #2271b1; margin-right: 8px; margin-top: 2px; flex-shrink: 0;"></span>
+            <span><?php esc_html_e('Please note: After a successful purchase, it can take 1–2 minutes for your new credits to securely sync and appear in your balance. If you don\'t see them immediately, simply refresh this page.', 'wilderwoods-alttext'); ?></span>
           </p>
         </div>
 
