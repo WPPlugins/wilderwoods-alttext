@@ -29,13 +29,39 @@ if (! class_exists('WP_AI_Alt_Gen_Gemini_Adapter')) {
       if (! empty($settings['gen_description'] ?? 0)) $targets[] = 'description';
       if (empty($targets)) $targets[] = 'alt_text';
 
+      // Determine target language for the AI prompt
+      $saved_language = $settings['language'] ?? 'site';
+      $target_language = 'English'; // Safe fallback
+
+      if ($saved_language === 'site' || empty($saved_language)) {
+          $locale = get_locale();
+          $locale_map = array(
+            'en_US' => 'English', 'en_GB' => 'English', 'en_AU' => 'English', 'en_CA' => 'English', 'en_ZA' => 'English',
+            'nl_NL' => 'Dutch', 'nl_BE' => 'Dutch',
+            'fr_FR' => 'French', 'fr_BE' => 'French', 'fr_CA' => 'French',
+            'de_DE' => 'German', 'de_AT' => 'German', 'de_CH' => 'German',
+            'it_IT' => 'Italian',
+            'pt_PT' => 'Portuguese', 'pt_BR' => 'Portuguese',
+            'es_ES' => 'Spanish', 'es_MX' => 'Spanish', 'es_AR' => 'Spanish',
+            'zh_CN' => 'Chinese', 'zh_TW' => 'Chinese',
+            'ja' => 'Japanese',
+            'ko_KR' => 'Korean',
+            'ar' => 'Arabic', 'ar_SA' => 'Arabic',
+            'af' => 'Afrikaans',
+          );
+          $target_language = $locale_map[$locale] ?? 'English';
+      } else {
+          $target_language = $saved_language;
+      }
+
       // Attempt 1: URL only — minimal bandwidth for everyone.
       $body = array(
-        'sync_key'     => $sync_key,
-        'image_url'    => $image_url,
-        'site_context' => $site_context,
-        'targets'      => $targets,
-        'domain'       => wp_parse_url(get_site_url(), PHP_URL_HOST),
+        'sync_key'        => $sync_key,
+        'image_url'       => $image_url,
+        'site_context'    => $site_context,
+        'targets'         => $targets,
+        'domain'          => wp_parse_url(get_site_url(), PHP_URL_HOST),
+        'target_language' => $target_language,
       );
 
       $response = self::dispatch_to_hub($body);

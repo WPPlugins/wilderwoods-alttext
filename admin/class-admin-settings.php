@@ -79,7 +79,16 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
         true // Load in footer
       );
 
-      // 3. Safely pass PHP variables to the external JS file
+      // 3. Enqueue settings page UI handler
+      wp_enqueue_script(
+        'altcraft-settings-js',
+        WP_AI_ALT_GEN_URL . 'admin/js/admin-settings.js',
+        array(), // No dependencies needed
+        WP_AI_ALT_GEN_VERSION,
+        true // Load in footer
+      );
+
+      // 4. Safely pass PHP variables to the external JS file
       wp_localize_script('altcraft-checkout-js', 'altcraftCheckoutData', array(
         'claimNonce' => wp_create_nonce('altcraft_claim_purchase_nonce'),
         'ajaxUrl'    => admin_url('admin-ajax.php'),
@@ -268,6 +277,16 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
       $sanitized['gen_caption']     = ! empty($input['gen_caption']) ? 1 : 0;
       $sanitized['gen_description'] = ! empty($input['gen_description']) ? 1 : 0;
 
+      // Language settings
+      $choice = isset($input['language_choice']) ? sanitize_text_field($input['language_choice']) : 'site';
+      if ($choice === 'custom') {
+          $custom_lang = isset($input['custom_language']) ? sanitize_text_field($input['custom_language']) : '';
+          // If they selected custom but left it blank, safely fallback to site default
+          $sanitized['language'] = ! empty($custom_lang) ? $custom_lang : 'site';
+      } else {
+          $sanitized['language'] = $choice;
+      }
+
       return $sanitized;
     }
 
@@ -289,7 +308,39 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
         'gen_title'       => 0, // Default OFF
         'gen_caption'     => 0, // Default OFF
         'gen_description' => 0, // Default OFF
+        'language'        => 'site', // Default to site language
       ));
+
+      // Map WP locale to a readable language name for the UI
+      $locale = get_locale();
+      $locale_map = array(
+        'en_US' => 'English', 'en_GB' => 'English', 'en_AU' => 'English', 'en_CA' => 'English', 'en_ZA' => 'English',
+        'nl_NL' => 'Dutch', 'nl_BE' => 'Dutch',
+        'fr_FR' => 'French', 'fr_BE' => 'French', 'fr_CA' => 'French',
+        'de_DE' => 'German', 'de_AT' => 'German', 'de_CH' => 'German',
+        'it_IT' => 'Italian',
+        'pt_PT' => 'Portuguese', 'pt_BR' => 'Portuguese',
+        'es_ES' => 'Spanish', 'es_MX' => 'Spanish', 'es_AR' => 'Spanish',
+        'zh_CN' => 'Chinese', 'zh_TW' => 'Chinese',
+        'ja' => 'Japanese',
+        'ko_KR' => 'Korean',
+        'ar' => 'Arabic', 'ar_SA' => 'Arabic',
+        'af' => 'Afrikaans',
+      );
+      $site_lang = $locale_map[$locale] ?? 'English';
+      
+      $saved_language = $options['language'] ?? 'site';
+      $predefined_languages = array('English', 'Dutch', 'French', 'German', 'Italian', 'Portuguese', 'Spanish', 'Chinese', 'Japanese', 'Korean', 'Arabic', 'Afrikaans');
+      
+      // Determine current choice for UI state (to pre-select the dropdown and show/hide custom input)
+      $current_choice = 'site';
+      if ($saved_language === 'site') {
+          $current_choice = 'site';
+      } elseif (in_array($saved_language, $predefined_languages, true)) {
+          $current_choice = $saved_language;
+      } else {
+          $current_choice = 'custom';
+      }
 ?>
       <div class="wrap">
         <h1><?php esc_html_e('WilderWoods AltText - Settings', 'wilderwoods-alttext'); ?></h1>
@@ -439,6 +490,40 @@ if (! class_exists('WP_AI_Alt_Gen_Admin_Settings')) {
                   </label>
                   <p class="description" style="margin-top: 8px; color: #646970;"><?php esc_html_e('Select which WordPress attachment fields the AI should generate and populate.', 'wilderwoods-alttext'); ?></p>
                 </fieldset>
+              </td>
+            </tr>
+
+            <!-- Generation Language -->
+            <tr>
+              <th scope="row"><?php esc_html_e('Generation Language', 'wilderwoods-alttext'); ?></th>
+              <td>
+                <select name="wp_ai_alt_gen_settings[language_choice]" id="wp_ai_alt_language_choice" class="regular-text">
+                  <option value="site" <?php selected($current_choice, 'site'); ?>>
+                    <?php echo esc_html($site_lang . ' (' . __('Site language', 'wilderwoods-alttext') . ')'); ?>
+                  </option>
+                  <?php foreach ($predefined_languages as $lang) : ?>
+                    <option value="<?php echo esc_attr($lang); ?>" <?php selected($current_choice, $lang); ?>>
+                      <?php echo esc_html($lang); ?>
+                    </option>
+                  <?php endforeach; ?>
+                  <option value="custom" <?php selected($current_choice, 'custom'); ?>>
+                    <?php esc_html_e('Custom language...', 'wilderwoods-alttext'); ?>
+                  </option>
+                </select>
+                
+                <input 
+                  type="text" 
+                  name="wp_ai_alt_gen_settings[custom_language]" 
+                  id="wp_ai_alt_custom_language" 
+                  class="regular-text" 
+                  value="<?php echo esc_attr($current_choice === 'custom' ? $saved_language : ''); ?>" 
+                  placeholder="<?php esc_attr_e('e.g. Welsh, Klingon', 'wilderwoods-alttext'); ?>" 
+                  style="<?php echo $current_choice === 'custom' ? 'display:inline-block; margin-top:8px;' : 'display:none; margin-top:8px;'; ?>" 
+                />
+                
+                <p class="description" style="margin-top: 8px; color: #646970;">
+                  <?php esc_html_e('Choose the language for generated metadata. Defaults to your WordPress site language.', 'wilderwoods-alttext'); ?>
+                </p>
               </td>
             </tr>
 

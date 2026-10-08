@@ -582,7 +582,7 @@ jQuery(document).ready(function ($) {
     );
   });
 
-  // 14. GRID VIEW: Sidebar actions
+    // 14. GRID VIEW & SINGLE EDIT SCREEN: Sidebar actions
   $(document).on("click", ".wp-ai-grid-generate-btn", function (e) {
     e.preventDefault();
     const $btn = $(this);
@@ -592,15 +592,18 @@ jQuery(document).ready(function ($) {
     const $wrapper = $btn.closest(".wp-ai-alt-row-wrapper");
     const imageId = $wrapper.data("image-id");
     const $spinner = $wrapper.find(".wp-ai-grid-spinner");
-    const $nativeInput = $wrapper
-      .closest(".attachment-details, .attachment-info")
-      .find(
-        'textarea[name$="[image_alt]"], input[name$="[image_alt]"], [data-setting="alt"] input',
-      );
-
+    
+    // Find the native WP Media Modal container (Will be empty on post.php)
+    const $modal = $wrapper.closest(".attachment-details, .attachment-info, .media-modal-content, .media-frame");
+    
     $btn.prop("disabled", true);
     $spinner.show().text("Analyzing image...").css("color", "#646970");
     $wrapper.find(".wp-ai-grid-refresh-notice").remove();
+    
+    // NUCLEAR OPTION: Destroy any lingering red text from PHP or previous runs
+    $('*').filter(function() {
+        return $(this).text().includes("Refresh page to view updated metadata") && $(this).children().length === 0;
+    }).remove();
 
     $.post(
       wpAiAltGenData.ajax_url,
@@ -612,17 +615,87 @@ jQuery(document).ready(function ($) {
       function (response) {
         $spinner.hide();
         if (response.success && response.data) {
-          if ($nativeInput.length) {
-            $nativeInput.val(response.data.alt_text).trigger("change");
-            $spinner
-              .css({ color: "green", display: "inline-block" })
-              .text("✓ Applied!");
-            setTimeout(() => $spinner.fadeOut(400), 2000);
+          
+          // Helper: Fire native DOM events so Backbone.js actually sees the change
+          function triggerNativeEvent(element, eventName) {
+            const event = new Event(eventName, { bubbles: true, cancelable: true });
+            element.dispatchEvent(event);
           }
 
+          let updatedCount = 0;
+
+          // ---------------------------------------------------------
+          // CONTEXT A: SINGLE IMAGE EDIT SCREEN (post.php)
+          // ---------------------------------------------------------
+          // If the #attachment_alt element exists on the page, we are on the single edit screen
+          const isSingleEditScreen = document.getElementById('attachment_alt') !== null;
+          
+          if (isSingleEditScreen) {
+              const altEl = document.getElementById('attachment_alt');
+              const titleEl = document.getElementById('title');
+              const captionEl = document.getElementById('attachment_caption');
+              const descEl = document.getElementById('attachment_content');
+
+              if (altEl && response.data.alt_text) {
+                  altEl.value = response.data.alt_text;
+                  altEl.dispatchEvent(new Event('input', { bubbles: true }));
+                  updatedCount++;
+              }
+              if (titleEl && response.data.title) {
+                  titleEl.value = response.data.title;
+                  titleEl.dispatchEvent(new Event('input', { bubbles: true }));
+                  updatedCount++;
+              }
+              if (captionEl && response.data.caption) {
+                  captionEl.value = response.data.caption;
+                  captionEl.dispatchEvent(new Event('input', { bubbles: true }));
+                  updatedCount++;
+              }
+              if (descEl && response.data.description) {
+                  descEl.value = response.data.description;
+                  if (typeof tinymce !== 'undefined' && tinymce.get('attachment_content')) {
+                      tinymce.get('attachment_content').setContent(response.data.description);
+                      tinymce.get('attachment_content').save();
+                  }
+                  descEl.dispatchEvent(new Event('input', { bubbles: true }));
+                  updatedCount++;
+              }
+          } 
+          
+          // ---------------------------------------------------------
+          // CONTEXT B: GRID VIEW MODAL (Backbone.js)
+          // ---------------------------------------------------------
+          else {
+              const fieldsMap = {
+                'alt': response.data.alt_text,
+                'title': response.data.title,
+                'caption': response.data.caption,
+                'description': response.data.description
+              };
+
+              for (const [setting, value] of Object.entries(fieldsMap)) {
+                if (value) {
+                  const $input = $modal.find(`[data-setting="${setting}"] input, [data-setting="${setting}"] textarea`);
+                  if ($input.length) {
+                    const nativeInput = $input[0];
+                    nativeInput.value = value;
+                    triggerNativeEvent(nativeInput, 'input');
+                    triggerNativeEvent(nativeInput, 'change');
+                    updatedCount++;
+                  }
+                }
+              }
+          }
+
+          // Visual feedback
+          $spinner
+            .css({ color: "green", display: "inline-block" })
+            .text("✓ Applied!");
+          setTimeout(() => $spinner.fadeOut(400), 2000);
+          
           $btn.text("Regenerate ✨");
           checkQueueStatus();
-
+          
           if (
             response.data.remaining_credits !== null &&
             response.data.remaining_credits !== undefined
@@ -630,11 +703,21 @@ jQuery(document).ready(function ($) {
             updateKnownCredits(response.data.remaining_credits);
           }
 
-          $wrapper.append(
-            `<span class="wp-ai-grid-refresh-notice" style="display:inline-block; margin-left:10px; font-size:12px; color:#d63638; font-style:italic; vertical-align:middle;">
-                ℹ Refresh page to view updated metadata in grid dashboard.
-              </span>`,
-          );
+          // Update the notice based on whether we successfully updated the fields
+          if (updatedCount > 0) {
+            $wrapper.append(
+              `<span class="wp-ai-grid-refresh-notice" style="display:inline-block; margin-left:10px; font-size:12px; color:#00a32a; font-style:italic; vertical-align:middle;">
+                  ✓ Metadata updated!
+                </span>`
+            );
+          } else {
+             // Fallback just in case WP changes their DOM structure in a future update
+             $wrapper.append(
+              `<span class="wp-ai-grid-refresh-notice" style="display:inline-block; margin-left:10px; font-size:12px; color:#d63638; font-style:italic; vertical-align:middle;">
+                  ℹ Refresh page to view updated metadata in grid dashboard.
+                </span>`
+            );
+          }
         } else {
           const errorMsg = response.data
             ? response.data.message

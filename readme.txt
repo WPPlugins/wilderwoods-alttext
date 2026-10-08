@@ -4,7 +4,7 @@ Tags: alt-text, ai-alt-text, accessibility, wcag, seo
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Bulk AI alt text generator. No API keys. 40 free credits. Credits don't expire. 
 
 https://www.youtube.com/watch?v=cUzIta_ugE8&t
 
-Generate accessible AI alt text for your WordPress Media Library in bulk or one click - without API keys, subscriptions, or complicated setup. It analyzes your existing images and generates accessible, natural-sounding alt text, plus optional titles, captions, and descriptions, to help you work towards WCAG compliance.
+Generate accessible AI alt text for your WordPress Media Library in bulk or one click - without API keys, subscriptions, or complicated setup. It analyzes your existing images and generates accessible, natural-sounding alt text in your site's language, plus optional titles, captions, and descriptions, to help you work towards WCAG compliance.
 
 Connect your site with one click and get 40 free credits to start generating. Need more later? Buy a credit pack directly from the Settings page whenever you run low - packs never expire, so there's no subscription and no clock ticking on unused credits.
 
@@ -30,6 +30,7 @@ Credits don't expire, and one credit balance can be shared across multiple WordP
 * **Total Control:** Choose independently which metadata fields to generate.
 * **Accessibility First:** Generate descriptive, meaningful alt text to help make content more accessible to screen reader users and work towards WCAG compliance.
 * **Multi-Site Credits:** Share one credit balance across multiple WordPress sites using your Sync Key.
+* **Multi-Language Support:** Automatically matches your site's language, or override it to generate metadata in any language you choose.
 
 = 🚀 How It Works =
 
@@ -91,6 +92,11 @@ See the **External Services** section above for a full explanation of what is se
 
 == Changelog ==
 
+= 1.0.3 =
+* Added: Generation Language setting. Metadata is now generated in your site's native language by default, with the ability to override it to any predefined or custom language.
+* Improved: Media Library Grid View modal now updates all metadata fields (Alt, Title, Caption, Description) instantly without requiring a manual page refresh.
+* Fixed: Hardened backend credit accounting to ensure users are never charged for temporary external AI outages or transient database connection hiccups.
+
 = 1.0.2 =
 * Improved: Account Sync Key is now masked by default with Show/Hide and Copy controls to prevent accidental exposure in screenshots and screen shares.
 * Improved: Replaced UI emojis with native WordPress Dashicons for a cleaner, more professional admin aesthetic.
@@ -104,6 +110,9 @@ See the **External Services** section above for a full explanation of what is se
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Adds multi-language support for metadata generation and eliminates the need for manual page refreshes in the Media Library Grid View.
 
 = 1.0.2 =
 Sync Key is now masked by default for better privacy in screenshots and screen shares.
