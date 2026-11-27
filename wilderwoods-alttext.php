@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       WilderWoods AltText
  * Description:       Generate meaningful, SEO-friendly alt text in the background with intelligent queue processing, automatic retries, and an intuitive Media Library workflow.
- * Version:           1.0.3
+ * Version:           1.0.4
  * Author:            WilderWoods Website Development
  * Author URI:        https://wilderwoodswebdev.com
  * License:           GPL-2.0-or-later
@@ -17,7 +17,7 @@ if (! defined('ABSPATH')) {
 }
 
 // CONSTANTS TRACKING MECHANISM: Simplifies file referencing hooks across directories
-define('WP_AI_ALT_GEN_VERSION', '1.0.2');
+define('WP_AI_ALT_GEN_VERSION', '1.0.4');
 define('WP_AI_ALT_GEN_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_ALT_GEN_URL', plugin_dir_url(__FILE__));
 define('WP_AI_ALT_GEN_BASENAME', plugin_basename(__FILE__));

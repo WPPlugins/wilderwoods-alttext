@@ -4,7 +4,7 @@ Tags: alt-text, ai-alt-text, accessibility, wcag, seo
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,13 @@ Not by default. Bulk generation only fills fields that are currently empty unles
 See the **External Services** section above for a full explanation of what is sent, where it is sent, and why.
 
 == Changelog ==
+
+= 1.0.5 =
+* Verified compatibility with the latest WordPress version.
+* General maintenance and stability improvements.
+
+= 1.0.4 =
+* Updated: Freemius SDK to the latest version.
 
 = 1.0.3 =
 * Added: Generation Language setting. Metadata is now generated in your site's native language by default, with the ability to override it to any predefined or custom language.
