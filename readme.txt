@@ -4,7 +4,7 @@ Tags: alt-text, ai-alt-text, accessibility, wcag, seo
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,10 @@ See the **External Services** section above for a full explanation of what is se
 
 == Changelog ==
 
+= 1.0.6 =
+* Verified compatibility with the latest WordPress version.
+* General maintenance and stability improvements.
+
 = 1.0.5 =
 * Verified compatibility with the latest WordPress version.
 * General maintenance and stability improvements.
@@ -117,6 +121,9 @@ See the **External Services** section above for a full explanation of what is se
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.6 =
+Verified compatibility with the latest WordPress version.
 
 = 1.0.5 =
 Verified compatibility with the latest WordPress version.
