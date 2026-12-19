@@ -2,9 +2,9 @@
 Contributors: danewoods
 Tags: alt-text, ai-alt-text, accessibility, wcag, seo
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,9 @@ See the **External Services** section above for a full explanation of what is se
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.5 =
+Verified compatibility with the latest WordPress version.
 
 = 1.0.3 =
 Adds multi-language support for metadata generation and eliminates the need for manual page refreshes in the Media Library Grid View.
